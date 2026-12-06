@@ -22,6 +22,7 @@ const services = [
 ];
 
 const skills = ['SMM', 'Meta Ads', 'Canva', 'CapCut', 'Content creation', 'Mobile videography', 'Project development', 'Communication', 'Negotiation'];
+const instagramHandle = 'ssbasty';
 
 const portraits = {
   hero: [1414, 2000, 'Full-body black-and-white halftone portrait of Alisher wearing striped pants'],
@@ -306,9 +307,9 @@ export default function App({ sources }) {
           <div className="shell">
             <SectionTitle number={5} title="CONTACT" motion={motion} />
             <p className="type-label">Collaboration / partnership inquiries</p>
-            <a className="contact-link cursor-target" href="https://www.instagram.com/sebasty.smm/" target="_blank"
-              aria-label="Instagram @sebasty.smm, opens in a new tab" rel="noopener noreferrer" data-reveal>
-              <span><span className="contact-platform">Instagram</span><strong>@sebasty.smm</strong></span>
+            <a className="contact-link cursor-target" href={`https://www.instagram.com/${instagramHandle}/`} target="_blank"
+              aria-label={`Instagram @${instagramHandle}, opens in a new tab`} rel="noopener noreferrer" data-reveal>
+              <span><span className="contact-platform">Instagram</span><strong>{`@${instagramHandle}`}</strong></span>
               <span className="contact-arrow" aria-hidden="true">↗</span>
             </a>
             <p className="contact-detail">Based in Tajikistan</p>
