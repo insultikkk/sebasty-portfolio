@@ -1,0 +1,298 @@
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import SplitText from './bits/SplitText.jsx';
+import ScrollReveal from './bits/ScrollReveal.jsx';
+import TargetCursor from './bits/TargetCursor.jsx';
+
+const sections = [
+  ['about', 'About me'], ['what-i-do', 'What I do'], ['projects', 'Projects'],
+  ['skills', 'Skills'], ['contact', 'Contact']
+];
+
+const projects = [
+  ['sebasty', 'Brand', 'Sebasty', 'Clothing brand built around the phrase “Be Unique”.'],
+  ['drone-show', 'Events', 'Bionic Butterfly Drone Show', 'Drone shows for weddings and events.'],
+  ['endurance', 'Sport', 'Sport & ultramarathon initiatives', 'Initiatives centered on sport and ultramarathon running.'],
+  ['commerce', 'Commerce', 'Digital commerce & online shops', 'Projects in digital commerce and online retail.']
+];
+
+const services = [
+  ['Entrepreneurship', 'sebasty'], ['Sport & Endurance', 'endurance'],
+  ['Media & Marketing', 'skills'], ['Creative Projects', 'drone-show']
+];
+
+const skills = ['SMM', 'Meta Ads', 'Canva', 'CapCut', 'Content creation', 'Mobile videography', 'Project development', 'Communication', 'Negotiation'];
+
+const portraits = {
+  hero: [1414, 2000, 'Full-body black-and-white halftone portrait of Alisher wearing striped pants'],
+  about: [468, 652, 'Halftone portrait of Alisher in a hat with a hand near his chest'],
+  services: [440, 652, 'Side-profile halftone portrait of Alisher gesturing toward the work links'],
+  projects: [491, 652, 'Halftone portrait of Alisher wearing a wide-brim hat']
+};
+
+const reducedMotionQuery = '(prefers-reduced-motion: reduce)';
+const pointerQuery = '(hover: hover) and (pointer: fine)';
+const noMotionOnServer = () => false;
+
+function subscribeToMotion(onChange) {
+  const media = window.matchMedia(reducedMotionQuery);
+  media.addEventListener('change', onChange);
+  return () => media.removeEventListener('change', onChange);
+}
+
+function motionIsAllowed() {
+  return !window.matchMedia(reducedMotionQuery).matches;
+}
+
+function Portrait({ name, sources }) {
+  const [width, height, alt] = portraits[name];
+  return <img data-portrait={name} className={`portrait portrait--${name}`} src={sources[name]}
+    width={width} height={height} alt={alt} decoding="async" loading={name === 'hero' ? 'eager' : 'lazy'} />;
+}
+
+function SectionTitle({ number, title, motion }) {
+  return (
+    <div className="section-heading">
+      <span className="section-number" aria-hidden="true">0{number} /</span>
+      <h2>
+        {motion ? <SplitText tag="span" className="section-split" text={title} splitType="words"
+          textAlign="left" delay={85} duration={0.88} rootMargin="0px" effect="rise" /> : title}
+      </h2>
+    </div>
+  );
+}
+
+function RevealText({ children, className, motion }) {
+  return motion ? (
+    <ScrollReveal tag="p" containerClassName={className} textClassName="reading-text" mode="scrub"
+      baseOpacity={0.48} baseRotation={0} blurStrength={2} wordAnimationEnd="center 55%"
+      rotationEnd="center 55%" smoothing={0.3} stagger={0.06}>{children}</ScrollReveal>
+  ) : <p className={className}>{children}</p>;
+}
+
+function Hero({ sources, motion }) {
+  const artwork = useRef(null);
+
+  useEffect(() => {
+    if (!motion || !window.matchMedia(pointerQuery).matches) return;
+    const art = artwork.current;
+    const area = art.closest('.hero');
+    let frame = 0;
+
+    function move(event) {
+      const bounds = area.getBoundingClientRect();
+      const x = (event.clientX - bounds.left) / bounds.width - 0.5;
+      const y = (event.clientY - bounds.top) / bounds.height - 0.5;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        art.style.setProperty('--pointer-x', `${(x * 26).toFixed(1)}px`);
+        art.style.setProperty('--pointer-y', `${(y * 20).toFixed(1)}px`);
+      });
+    }
+
+    function reset() {
+      cancelAnimationFrame(frame);
+      art.style.removeProperty('--pointer-x');
+      art.style.removeProperty('--pointer-y');
+    }
+
+    area.addEventListener('pointermove', move, { passive: true });
+    area.addEventListener('pointerleave', reset);
+    return () => {
+      area.removeEventListener('pointermove', move);
+      area.removeEventListener('pointerleave', reset);
+      reset();
+    };
+  }, [motion]);
+
+  return (
+    <section className="hero shell" aria-labelledby="hero-title">
+      <div className="hero-meta type-label"><span><i className="status-dot" aria-hidden="true" />Independent / multidisciplinary</span><span>Tajikistan</span></div>
+      <div className="hero-main">
+        <div className="hero-artwork" ref={artwork}>
+          <div className="hero-field" aria-hidden="true" />
+          <Portrait name="hero" sources={sources} />
+        </div>
+        <div className="hero-wordmark">
+          <h1 id="hero-title">
+            {motion ? <SplitText tag="span" text="SEBASTY" splitType="chars" textAlign="left" delay={62}
+              duration={1.05} rootMargin="0px" hoverEffect="lift" accentColor="#ff593f" /> : 'SEBASTY'}
+          </h1>
+          <div className="hero-sub"><p>special portfolio</p><p>rakhmatov alisher</p></div>
+        </div>
+      </div>
+      <div className="hero-bottom type-label">
+        <span>Portfolio / Alisher Rakhmatov</span>
+        <a href="#about" className="cursor-target">Scroll to explore <span aria-hidden="true">↓</span></a>
+      </div>
+    </section>
+  );
+}
+
+export default function App({ sources }) {
+  const motion = useSyncExternalStore(subscribeToMotion, motionIsAllowed, noMotionOnServer);
+  const page = useRef(null);
+  const progress = useRef(null);
+  const [currentSection, setCurrentSection] = useState(null);
+
+  useEffect(() => {
+    const destinations = sections.map(([id]) => document.getElementById(id));
+    const header = page.current.querySelector('.site-header');
+    let frame = 0;
+
+    function update() {
+      frame = 0;
+      const distance = document.documentElement.scrollHeight - window.innerHeight;
+      const amount = distance > 0 ? Math.min(1, window.scrollY / distance) : 0;
+      progress.current.style.transform = `scaleX(${amount})`;
+      const top = header.getBoundingClientRect().bottom + 45;
+      const active = destinations.findLast(section => section.getBoundingClientRect().top < top);
+      setCurrentSection(amount > 0.995 ? 'contact' : active?.id ?? null);
+    }
+
+    function schedule() {
+      if (!frame) frame = requestAnimationFrame(update);
+    }
+
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    const layout = new ResizeObserver(schedule);
+    layout.observe(page.current);
+    schedule();
+    return () => {
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      layout.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!motion || !('IntersectionObserver' in window)) return;
+    const items = [...page.current.querySelectorAll('[data-reveal]')];
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.classList.remove('reveal-pending');
+        observer.unobserve(entry.target);
+      }
+    }, { rootMargin: '0px 0px -6% 0px', threshold: 0 });
+
+    for (const item of items) {
+      if (item.getBoundingClientRect().top < window.innerHeight * 0.96) continue;
+      item.classList.add('reveal-pending');
+      observer.observe(item);
+    }
+    return () => {
+      observer.disconnect();
+      items.forEach(item => item.classList.remove('reveal-pending'));
+    };
+  }, [motion]);
+
+  return (
+    <div className="site" ref={page} data-motion={motion ? 'full' : 'reduced'}>
+      {motion && <TargetCursor cursorColor="#ff593f" cursorColorOnTarget="#ff593f" size={32}
+        cornerSize={9} thickness={1.5} padding={6} spinDuration={3.3} blendMode="normal" showLabel={false} />}
+      <a className="skip-link" href="#main">Skip to content</a>
+      <header className="site-header">
+        <div className="shell header-inner">
+          <a className="brand cursor-target" href="#top" aria-label="SEBASTY, back to top">SEBASTY<span>.</span></a>
+          <nav className="nav" aria-label="Main navigation">
+            {sections.map(([id, label]) => <a key={id} className="cursor-target" href={`#${id}`}
+              aria-current={currentSection === id ? 'location' : undefined}>{label}</a>)}
+          </nav>
+        </div>
+        <div className="page-progress" ref={progress} aria-hidden="true" />
+      </header>
+
+      <main id="main">
+        <Hero sources={sources} motion={motion} />
+
+        <section className="section" id="about" aria-label="About me">
+          <div className="shell">
+            <SectionTitle number={1} title="ABOUT ME" motion={motion} />
+            <div className="about-grid">
+              <figure className="photo photo--about" data-reveal>
+                <Portrait name="about" sources={sources} />
+                <figcaption className="type-label">Portrait / 01</figcaption>
+              </figure>
+              <div className="about-copy">
+                <p className="type-label">The person behind the work</p>
+                <RevealText className="lead" motion={motion}>Alisher Rakhmatov is an entrepreneur, athlete, and content creator from Tajikistan.</RevealText>
+                <p className="body-copy" data-reveal>Building projects across sport, business, and media — bringing curiosity, discipline, and a creative point of view to each one.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="section" id="what-i-do" aria-label="What I do">
+          <div className="shell">
+            <SectionTitle number={2} title="WHAT I DO" motion={motion} />
+            <div className="services-grid">
+              <nav className="service-list" aria-label="Explore the work">
+                {services.map(([title, id], index) => <a className="service-link cursor-target" href={`#${id}`} key={title}
+                  data-reveal style={{ '--reveal-delay': `${index * 55}ms` }}>
+                  <span className="type-label" aria-hidden="true">0{index + 1}</span>
+                  <strong>{title}</strong><span className="arrow" aria-hidden="true">↗</span>
+                </a>)}
+              </nav>
+              <figure className="photo photo--services" data-reveal>
+                <Portrait name="services" sources={sources} />
+                <figcaption className="type-label">Perspective / 02</figcaption>
+              </figure>
+            </div>
+          </div>
+        </section>
+
+        <section className="section" id="projects" aria-label="Selected projects">
+          <div className="shell">
+            <SectionTitle number={3} title="SELECTED PROJECTS" motion={motion} />
+            <div className="projects-grid">
+              {projects.map(([id, category, title, description], index) => <article className="project" id={id} key={id}
+                data-reveal style={{ '--reveal-delay': `${(index % 2) * 105}ms` }}>
+                <p className="type-label project-label">0{index + 1} / {category}</p>
+                <div><h3>{title}</h3><p className="project-description">{description}</p></div>
+              </article>)}
+            </div>
+            <div className="projects-bottom">
+              <p data-reveal>Across ideas, disciplines, and ways of making.</p>
+              <figure className="photo photo--projects" data-reveal><Portrait name="projects" sources={sources} /></figure>
+            </div>
+          </div>
+        </section>
+
+        <section className="section" id="skills" aria-label="Skills and vision">
+          <div className="shell">
+            <SectionTitle number={4} title="SKILLS & VISION" motion={motion} />
+            <div className="vision-grid">
+              <div data-reveal>
+                <p className="type-label">Capabilities</p>
+                <ul className="skills" role="list">{skills.map(skill => <li key={skill}>{skill}</li>)}</ul>
+              </div>
+              <div>
+                <p className="type-label">Looking forward</p>
+                <RevealText className="vision-copy" motion={motion}>To create meaningful projects and represent Tajikistan.</RevealText>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="section contact" id="contact" aria-label="Contact">
+          <div className="shell">
+            <SectionTitle number={5} title="CONTACT" motion={motion} />
+            <p className="type-label">Collaboration / partnership inquiries</p>
+            <a className="contact-link cursor-target" href="https://www.instagram.com/sebasty.smm/" target="_blank"
+              aria-label="Instagram @sebasty.smm, opens in a new tab" rel="noopener noreferrer" data-reveal>
+              <span><span className="contact-platform">Instagram</span><strong>@sebasty.smm</strong></span>
+              <span className="contact-arrow" aria-hidden="true">↗</span>
+            </a>
+            <p className="contact-detail">Based in Tajikistan</p>
+          </div>
+        </section>
+      </main>
+
+      <footer className="site-footer"><div className="shell footer-inner type-label">
+        <span>SEBASTY / Rakhmatov Alisher</span><a href="#top" className="cursor-target">Back to top <span aria-hidden="true">↑</span></a>
+      </div></footer>
+    </div>
+  );
+}
