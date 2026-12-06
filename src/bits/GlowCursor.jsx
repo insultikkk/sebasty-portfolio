@@ -312,6 +312,8 @@ const GlowCursor = ({
   theme = 'dark',
   blendMode,
   maxDevicePixelRatio = 2,
+  pressureSteps = PRESSURE_STEPS,
+  onSlow,
   enabled = true,
   children,
   className = '',
@@ -335,6 +337,8 @@ const GlowCursor = ({
     quality: QUALITY[quality] ? quality : 'high',
     theme,
     maxDevicePixelRatio,
+    pressureSteps: clamp(Math.round(pressureSteps), 1, PRESSURE_STEPS),
+    onSlow,
     enabled
   };
 
@@ -422,6 +426,7 @@ const GlowCursor = ({
     };
     let raf = 0;
     let last = 0;
+    let slowFrames = 0;
     let alive = true;
     let visible = true;
 
@@ -699,7 +704,7 @@ const GlowCursor = ({
 
         u = use(passes.pressure, pressure.read.texel);
         gl.uniform1i(u.uDivergence, bind(1, divergence));
-        for (let i = 0; i < PRESSURE_STEPS; i++) {
+        for (let i = 0; i < s.pressureSteps; i++) {
           gl.uniform1i(u.uPressure, bind(0, pressure.read));
           draw(pressure.write);
           pressure.swap();
@@ -820,7 +825,13 @@ const GlowCursor = ({
       }
       if (!alive || !visible || document.hidden) return;
       const s = settingsRef.current;
-      const dt = last ? Math.min(1 / 30, (now - last) / 1000) : 1 / 60;
+      const elapsed = last ? now - last : 0;
+      slowFrames = elapsed > 55 ? slowFrames + 1 : Math.max(0, slowFrames - 1);
+      if (slowFrames >= 9 && s.onSlow) {
+        s.onSlow();
+        return;
+      }
+      const dt = elapsed ? Math.min(1 / 30, elapsed / 1000) : 1 / 60;
       last = now;
       state.time += dt;
       const wanted = Math.min(window.devicePixelRatio || 1, Math.max(0.5, s.maxDevicePixelRatio || 2));

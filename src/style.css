@@ -38,6 +38,9 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; }
 .shell { width: min(calc(100% - 2 * var(--gutter)), 1450px); margin-inline: auto; }
 .type-label { color: var(--muted); font-size: 11px; font-weight: 600; line-height: 1.45; letter-spacing: .13em; text-transform: uppercase; }
 .portrait { display: block; width: 100%; height: auto; object-fit: contain; }
+.portrait img { display: block; width: 100%; height: auto; max-height: inherit; object-fit: inherit; object-position: inherit; }
+.portrait--hero img { height: 100%; }
+.target-cursor__dot { box-shadow: 0 0 9px rgb(255 89 63 / 70%); }
 
 .skip-link { position: fixed; z-index: 5; top: 12px; left: var(--gutter); transform: translateY(-180%); padding: 12px; background: var(--background); }
 .skip-link:focus { transform: none; }
@@ -79,11 +82,7 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; }
   transform: rotate(-28deg);
   mask-image: linear-gradient(158deg, transparent 12%, #000 37%, transparent 74%);
 }
-.portrait--hero { width: auto; max-width: 100%; height: 91%; min-height: 0; object-position: center; transform: translate(calc(var(--pointer-x, 0px) * -.31), calc(var(--pointer-y, 0px) * -.31)); transition: transform .8s var(--ease); }
-[data-motion='full'] .hero-artwork { animation: portrait-entrance 1.25s var(--ease) both; }
-[data-motion='full'] .hero-sub { animation: sub-entrance .8s .31s var(--ease) both; }
-@keyframes portrait-entrance { from { opacity: 0; translate: 0 27px; } to { opacity: 1; translate: 0; } }
-@keyframes sub-entrance { from { opacity: 0; translate: 0 12px; } to { opacity: 1; translate: 0; } }
+.portrait--hero { width: auto; max-width: 100%; height: 91%; min-height: 0; aspect-ratio: 1414 / 2000; object-position: center; transform: translate(calc(var(--pointer-x, 0px) * -.31), calc(var(--pointer-y, 0px) * -.31)); transition: transform .8s var(--ease); }
 .hero-bottom { min-height: 68px; border-top: 1px solid var(--line); padding: 13px 0 18px; }
 .hero-bottom a { display: inline-flex; gap: 9px; align-items: center; min-height: 36px; text-align: right; }
 .hero-bottom a span, .footer-inner a span { color: var(--accent); font-size: 16px; }

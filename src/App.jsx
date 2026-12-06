@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import SplitText from './bits/SplitText.jsx';
-import ScrollReveal from './bits/ScrollReveal.jsx';
-import TargetCursor from './bits/TargetCursor.jsx';
-import GlowCursor from './bits/GlowCursor.jsx';
-import StaggeredMenu from './bits/StaggeredMenu.jsx';
+
+const loadTypography = () => import('./typography.jsx');
+const loadTargetCursor = () => import('./bits/TargetCursor.jsx');
+const loadGlowCursor = () => import('./bits/GlowCursor.jsx');
+const loadStaggeredMenu = () => import('./bits/StaggeredMenu.jsx');
+
+export const heroSizes = '(max-width: 600px) 70vw, (max-width: 900px) 44vw, (max-width: 1500px) 38vw, 580px';
 
 const sections = [
   ['about', 'About me'], ['what-i-do', 'What I do'], ['projects', 'Projects'],
@@ -68,33 +70,71 @@ function isMobileViewport() {
   return window.matchMedia(mobileQuery).matches;
 }
 
-function Portrait({ name, sources }) {
-  const [width, height, alt] = portraits[name];
-  return <img data-portrait={name} className={`portrait portrait--${name}`} src={sources[name]}
-    width={width} height={height} alt={alt} decoding="async" loading={name === 'hero' ? 'eager' : 'lazy'} />;
+function useEnhancement(load, enabled, afterPaint = false) {
+  const [module, setModule] = useState(null);
+  useEffect(() => {
+    if (!enabled || module) return;
+    let active = true;
+    let frame = 0;
+    let idle = 0;
+    const start = () => load().then(value => {
+      if (active) setModule(value);
+    }, () => {});
+    if (afterPaint) {
+      frame = requestAnimationFrame(() => {
+        if ('requestIdleCallback' in window) idle = window.requestIdleCallback(start, { timeout: 700 });
+        else frame = requestAnimationFrame(start);
+      });
+    } else start();
+    return () => {
+      active = false;
+      cancelAnimationFrame(frame);
+      if (idle) window.cancelIdleCallback(idle);
+    };
+  }, [load, enabled, afterPaint, module]);
+  return enabled ? module : null;
 }
 
-function SectionTitle({ number, title, motion }) {
+function canRunGlow() {
+  const { connection, deviceMemory, hardwareConcurrency } = navigator;
+  return !connection?.saveData && (!deviceMemory || deviceMemory > 4) && (!hardwareConcurrency || hardwareConcurrency > 4);
+}
+
+function Portrait({ name, sources }) {
+  const [width, height, alt] = portraits[name];
+  const { src, webp } = sources[name];
+  const hero = name === 'hero';
+  return <picture data-portrait={name} className={`portrait portrait--${name}`}>
+    {webp && <source type="image/webp" srcSet={webp} sizes={hero ? heroSizes : undefined} />}
+    <img src={src} width={width} height={height} alt={alt} decoding="async"
+      loading={hero ? 'eager' : 'lazy'} fetchPriority={hero ? 'high' : undefined} />
+  </picture>;
+}
+
+function SectionTitle({ number, title, SplitText }) {
   return (
     <div className="section-heading">
       <span className="section-number" aria-hidden="true">0{number} /</span>
       <h2>
-        {motion ? <SplitText tag="span" className="section-split" text={title} splitType="words"
+        {SplitText ? <SplitText tag="span" className="section-split" text={title} splitType="words"
           textAlign="left" delay={85} duration={0.88} rootMargin="0px" effect="rise" /> : title}
       </h2>
     </div>
   );
 }
 
-function RevealText({ children, className, motion }) {
-  return motion ? (
+function RevealText({ children, className, ScrollReveal }) {
+  return ScrollReveal ? (
     <ScrollReveal tag="p" containerClassName={className} textClassName="reading-text" mode="scrub"
-      baseOpacity={0.48} baseRotation={0} blurStrength={2} wordAnimationEnd="center 55%"
+      baseOpacity={0.55} baseRotation={0} enableBlur={false} wordAnimationEnd="center 55%"
       rotationEnd="center 55%" smoothing={0.3} stagger={0.06}>{children}</ScrollReveal>
   ) : <p className={className}>{children}</p>;
 }
 
-function Hero({ sources, motion }) {
+const heroFrom = { opacity: 1, y: 14 };
+const heroTo = { opacity: 1, y: 0 };
+
+function Hero({ sources, motion, SplitText }) {
   const artwork = useRef(null);
 
   useEffect(() => {
@@ -139,8 +179,8 @@ function Hero({ sources, motion }) {
         </div>
         <div className="hero-wordmark">
           <h1 id="hero-title">
-            {motion ? <SplitText tag="span" text="SEBASTY" splitType="chars" textAlign="left" delay={62}
-              duration={1.05} rootMargin="0px" hoverEffect="lift" accentColor={accent} /> : 'SEBASTY'}
+            {SplitText ? <SplitText tag="span" text="SEBASTY" splitType="chars" textAlign="left" delay={48}
+              duration={0.72} from={heroFrom} to={heroTo} rootMargin="0px" hoverEffect="lift" /> : 'SEBASTY'}
           </h1>
           <div className="hero-sub"><p>special portfolio</p><p>rakhmatov alisher</p></div>
         </div>
@@ -161,8 +201,23 @@ export default function App({ sources }) {
   const progress = useRef(null);
   const [currentSection, setCurrentSection] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const staggeredMenu = motion && mobile;
+  const [nativeMenuOpen, setNativeMenuOpen] = useState(false);
+  const [glowRequested, setGlowRequested] = useState(false);
+  const [glowSlow, setGlowSlow] = useState(false);
+  const typography = useEnhancement(loadTypography, motion, true);
+  const { SplitText, ScrollReveal } = typography || {};
+  const TargetCursor = useEnhancement(loadTargetCursor, motion && finePointer, true)?.default;
+  const GlowCursor = useEnhancement(loadGlowCursor, motion && finePointer && glowRequested && !glowSlow, true)?.default;
+  const StaggeredMenu = useEnhancement(loadStaggeredMenu, motion && mobile)?.default;
+  const staggeredMenu = Boolean(StaggeredMenu) && !nativeMenuOpen;
   const overlayOpen = staggeredMenu && menuOpen;
+
+  useEffect(() => {
+    if (!motion || !finePointer || glowRequested || !canRunGlow()) return;
+    const startGlow = () => setGlowRequested(true);
+    window.addEventListener('pointermove', startGlow, { once: true, passive: true });
+    return () => window.removeEventListener('pointermove', startGlow);
+  }, [motion, finePointer, glowRequested]);
 
   useEffect(() => {
     if (!staggeredMenu) setMenuOpen(false);
@@ -227,11 +282,12 @@ export default function App({ sources }) {
 
   return (
     <div className="site" ref={page} data-motion={motion ? 'full' : 'reduced'}>
-      {motion && <TargetCursor cursorColor={accent} cursorColorOnTarget={accent} size={32}
-        cornerSize={9} thickness={1.5} padding={6} spinDuration={3.3} blendMode="normal" showLabel={false} />}
-      {motion && finePointer && <GlowCursor className="site-glow" aria-hidden="true"
+      {TargetCursor && <TargetCursor cursorColor={accent} cursorColorOnTarget={accent} size={32}
+        cornerSize={9} thickness={1.5} padding={6} spinDuration={0} blendMode="normal" showLabel={false} />}
+      {GlowCursor && <GlowCursor className="site-glow" aria-hidden="true"
         color={accent} secondaryColor="#8a3024" intensity={1} trailWidth={3.8} linger={0.95}
-        glow={1} hotspot={0.55} clickBurst={false} quality="low" maxDevicePixelRatio={1} />}
+        glow={1} hotspot={0.55} clickBurst={false} quality="low" pressureSteps={10} maxDevicePixelRatio={0.8}
+        onSlow={() => setGlowSlow(true)} />}
       <a className="skip-link" href="#main" inert={overlayOpen}>Skip to content</a>
       <header className="site-header">
         <div className="shell header-inner">
@@ -241,7 +297,8 @@ export default function App({ sources }) {
             items={sections.map(([id, label]) => ({ label, link: `#${id}`, current: currentSection === id }))}
             colors={['#8a3024', accent]} accentColor={accent} menuButtonColor="#f1eee8" openMenuButtonColor="#f1eee8"
             displaySocials={false} displayItemNumbering={false} changeMenuColorOnOpen={false}
-            onMenuOpen={() => setMenuOpen(true)} onMenuClose={() => setMenuOpen(false)} /> : <details className="mobile-menu" onClick={event => {
+            onMenuOpen={() => setMenuOpen(true)} onMenuClose={() => setMenuOpen(false)} /> : <details className="mobile-menu"
+              onToggle={event => setNativeMenuOpen(event.currentTarget.open)} onClick={event => {
             if (event.target.closest('a')) event.currentTarget.open = false;
           }} onKeyDown={event => {
             if (event.key !== 'Escape' || !event.currentTarget.open) return;
@@ -256,11 +313,11 @@ export default function App({ sources }) {
       </header>
 
       <main id="main" inert={overlayOpen}>
-        <Hero sources={sources} motion={motion} />
+        <Hero sources={sources} motion={motion} SplitText={SplitText} />
 
         <section className="section" id="about" aria-label="About me">
           <div className="shell">
-            <SectionTitle number={1} title="ABOUT ME" motion={motion} />
+            <SectionTitle number={1} title="ABOUT ME" SplitText={SplitText} />
             <div className="about-grid">
               <figure className="photo photo--about" data-reveal>
                 <Portrait name="about" sources={sources} />
@@ -268,7 +325,7 @@ export default function App({ sources }) {
               </figure>
               <div className="about-copy">
                 <p className="type-label">The person behind the work</p>
-                <RevealText className="lead" motion={motion}>Alisher Rakhmatov is an entrepreneur, athlete, and content creator from Tajikistan.</RevealText>
+                <RevealText className="lead" ScrollReveal={ScrollReveal}>Alisher Rakhmatov is an entrepreneur, athlete, and content creator from Tajikistan.</RevealText>
                 <p className="body-copy" data-reveal>Building projects across sport, business, and media — bringing curiosity, discipline, and a creative point of view to each one.</p>
               </div>
             </div>
@@ -277,7 +334,7 @@ export default function App({ sources }) {
 
         <section className="section" id="what-i-do" aria-label="What I do">
           <div className="shell">
-            <SectionTitle number={2} title="WHAT I DO" motion={motion} />
+            <SectionTitle number={2} title="WHAT I DO" SplitText={SplitText} />
             <div className="services-grid">
               <nav className="service-list" aria-label="Explore the work">
                 {services.map(([title, id], index) => <a className="service-link cursor-target" href={`#${id}`} key={title}
@@ -296,7 +353,7 @@ export default function App({ sources }) {
 
         <section className="section" id="projects" aria-label="Selected projects">
           <div className="shell">
-            <SectionTitle number={3} title="SELECTED PROJECTS" motion={motion} />
+            <SectionTitle number={3} title="SELECTED PROJECTS" SplitText={SplitText} />
             <div className="projects-grid">
               {projects.map(([id, category, title, description], index) => <article className="project" id={id} key={id}
                 data-reveal style={{ '--reveal-delay': `${(index % 2) * 105}ms` }}>
@@ -313,7 +370,7 @@ export default function App({ sources }) {
 
         <section className="section" id="skills" aria-label="Skills and vision">
           <div className="shell">
-            <SectionTitle number={4} title="SKILLS & VISION" motion={motion} />
+            <SectionTitle number={4} title="SKILLS & VISION" SplitText={SplitText} />
             <div className="vision-grid">
               <div data-reveal>
                 <p className="type-label">Capabilities</p>
@@ -321,7 +378,7 @@ export default function App({ sources }) {
               </div>
               <div>
                 <p className="type-label">Looking forward</p>
-                <RevealText className="vision-copy" motion={motion}>To create meaningful projects and represent Tajikistan.</RevealText>
+                <RevealText className="vision-copy" ScrollReveal={ScrollReveal}>To create meaningful projects and represent Tajikistan.</RevealText>
               </div>
             </div>
           </div>
@@ -329,7 +386,7 @@ export default function App({ sources }) {
 
         <section className="section contact" id="contact" aria-label="Contact">
           <div className="shell">
-            <SectionTitle number={5} title="CONTACT" motion={motion} />
+            <SectionTitle number={5} title="CONTACT" SplitText={SplitText} />
             <p className="type-label">Collaboration / partnership inquiries</p>
             <a className="contact-link cursor-target" href={`https://www.instagram.com/${instagramHandle}/`} target="_blank"
               aria-label={`Instagram @${instagramHandle}, opens in a new tab`} rel="noopener noreferrer" data-reveal>
