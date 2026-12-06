@@ -201,6 +201,9 @@ export default function App({ sources }) {
     };
   }, [motion]);
 
+  const navigation = sections.map(([id, label]) => <a key={id} className="cursor-target" href={`#${id}`}
+    aria-current={currentSection === id ? 'location' : undefined}>{label}</a>);
+
   return (
     <div className="site" ref={page} data-motion={motion ? 'full' : 'reduced'}>
       {motion && <TargetCursor cursorColor={accent} cursorColorOnTarget={accent} size={32}
@@ -212,10 +215,17 @@ export default function App({ sources }) {
       <header className="site-header">
         <div className="shell header-inner">
           <a className="brand cursor-target" href="#top" aria-label="SEBASTY, back to top">SEBASTY<span>.</span></a>
-          <nav className="nav" aria-label="Main navigation">
-            {sections.map(([id, label]) => <a key={id} className="cursor-target" href={`#${id}`}
-              aria-current={currentSection === id ? 'location' : undefined}>{label}</a>)}
-          </nav>
+          <nav className="nav desktop-nav" aria-label="Main navigation">{navigation}</nav>
+          <details className="mobile-menu" onClick={event => {
+            if (event.target.closest('a')) event.currentTarget.open = false;
+          }} onKeyDown={event => {
+            if (event.key !== 'Escape' || !event.currentTarget.open) return;
+            event.currentTarget.open = false;
+            event.currentTarget.querySelector('summary').focus();
+          }}>
+            <summary>Menu <span aria-hidden="true" /></summary>
+            <nav className="nav" aria-label="Main navigation">{navigation}</nav>
+          </details>
         </div>
         <div className="page-progress" ref={progress} aria-hidden="true" />
       </header>
