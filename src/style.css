@@ -171,8 +171,23 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; }
 
 @media (max-width: 600px) {
   :root { --gutter: clamp(18px, 5vw, 30px); --header-height: 62px; }
+  html:has(.site-staggered[data-open]) { overflow: hidden; }
   .header-inner { position: relative; flex-direction: row; align-items: center; justify-content: space-between; padding-top: 0; }
   .desktop-nav { display: none; }
+  .site-staggered.fixed-wrapper { width: 100%; height: 100dvh; }
+  .site-staggered .staggered-menu-header { justify-content: flex-end; height: var(--header-height); padding: 0 var(--gutter); }
+  .site-staggered .sm-toggle { gap: 10px; min-height: 44px; padding: 0 3px 0 12px; font: 700 11px/1 var(--body); letter-spacing: .13em; text-transform: uppercase; }
+  .site-staggered .sm-toggle:focus-visible { outline-color: var(--accent); }
+  .site-staggered .sm-toggle-textWrap { width: 4.3em; text-align: right; }
+  .site-staggered .sm-icon { color: var(--accent); }
+  .site-staggered .sm-icon-line { height: 1px; }
+  .site-staggered .staggered-menu-panel, .site-staggered .sm-prelayers { top: var(--header-height); bottom: auto; width: 100%; height: calc(100% - var(--header-height)); }
+  .site-staggered .staggered-menu-panel { padding: clamp(22px, 6vh, 60px) var(--gutter) 24px; background: var(--background); backdrop-filter: none; overscroll-behavior: contain; }
+  .site-staggered .sm-panel-list { gap: 0; border-top: 1px solid var(--line); }
+  .site-staggered .sm-panel-itemWrap { border-bottom: 1px solid var(--line); }
+  .site-staggered .sm-panel-item { display: flex; align-items: center; min-height: 58px; padding: 12px 0; color: var(--paper); font: 400 clamp(33px, 11.4vw, 65px)/1.05 var(--display); letter-spacing: -.01em; }
+  .site-staggered .sm-panel-item:is(:hover, [aria-current]) { color: var(--accent); }
+  .site-staggered .sm-panel-item:focus-visible { outline-offset: -2px; }
   .mobile-menu { display: block; }
   .mobile-menu summary { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 4px 0 12px; cursor: pointer; font-size: 11px; font-weight: 700; letter-spacing: .13em; list-style: none; text-transform: uppercase; }
   .mobile-menu summary::-webkit-details-marker { display: none; }

@@ -3,6 +3,7 @@ import SplitText from './bits/SplitText.jsx';
 import ScrollReveal from './bits/ScrollReveal.jsx';
 import TargetCursor from './bits/TargetCursor.jsx';
 import GlowCursor from './bits/GlowCursor.jsx';
+import StaggeredMenu from './bits/StaggeredMenu.jsx';
 
 const sections = [
   ['about', 'About me'], ['what-i-do', 'What I do'], ['projects', 'Projects'],
@@ -33,6 +34,7 @@ const portraits = {
 
 const reducedMotionQuery = '(prefers-reduced-motion: reduce)';
 const pointerQuery = '(hover: hover) and (pointer: fine)';
+const mobileQuery = '(max-width: 600px)';
 const accent = '#ff593f';
 const noMotionOnServer = () => false;
 
@@ -54,6 +56,16 @@ function subscribeToPointer(onChange) {
 
 function hasFinePointer() {
   return window.matchMedia(pointerQuery).matches;
+}
+
+function subscribeToMobile(onChange) {
+  const media = window.matchMedia(mobileQuery);
+  media.addEventListener('change', onChange);
+  return () => media.removeEventListener('change', onChange);
+}
+
+function isMobileViewport() {
+  return window.matchMedia(mobileQuery).matches;
 }
 
 function Portrait({ name, sources }) {
@@ -144,9 +156,17 @@ function Hero({ sources, motion }) {
 export default function App({ sources }) {
   const motion = useSyncExternalStore(subscribeToMotion, motionIsAllowed, noMotionOnServer);
   const finePointer = useSyncExternalStore(subscribeToPointer, hasFinePointer, noMotionOnServer);
+  const mobile = useSyncExternalStore(subscribeToMobile, isMobileViewport, noMotionOnServer);
   const page = useRef(null);
   const progress = useRef(null);
   const [currentSection, setCurrentSection] = useState(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const staggeredMenu = motion && mobile;
+  const overlayOpen = staggeredMenu && menuOpen;
+
+  useEffect(() => {
+    if (!staggeredMenu) setMenuOpen(false);
+  }, [staggeredMenu]);
 
   useEffect(() => {
     const destinations = sections.map(([id]) => document.getElementById(id));
@@ -212,12 +232,16 @@ export default function App({ sources }) {
       {motion && finePointer && <GlowCursor className="site-glow" aria-hidden="true"
         color={accent} secondaryColor="#8a3024" intensity={1} trailWidth={3.8} linger={0.95}
         glow={1} hotspot={0.55} clickBurst={false} quality="low" maxDevicePixelRatio={1} />}
-      <a className="skip-link" href="#main">Skip to content</a>
+      <a className="skip-link" href="#main" inert={overlayOpen}>Skip to content</a>
       <header className="site-header">
         <div className="shell header-inner">
           <a className="brand cursor-target" href="#top" aria-label="SEBASTY, back to top">SEBASTY<span>.</span></a>
           <nav className="nav desktop-nav" aria-label="Main navigation">{navigation}</nav>
-          <details className="mobile-menu" onClick={event => {
+          {staggeredMenu ? <StaggeredMenu className="site-staggered" isFixed logoUrl={null}
+            items={sections.map(([id, label]) => ({ label, link: `#${id}`, current: currentSection === id }))}
+            colors={['#8a3024', accent]} accentColor={accent} menuButtonColor="#f1eee8" openMenuButtonColor="#f1eee8"
+            displaySocials={false} displayItemNumbering={false} changeMenuColorOnOpen={false}
+            onMenuOpen={() => setMenuOpen(true)} onMenuClose={() => setMenuOpen(false)} /> : <details className="mobile-menu" onClick={event => {
             if (event.target.closest('a')) event.currentTarget.open = false;
           }} onKeyDown={event => {
             if (event.key !== 'Escape' || !event.currentTarget.open) return;
@@ -226,12 +250,12 @@ export default function App({ sources }) {
           }}>
             <summary>Menu <span aria-hidden="true" /></summary>
             <nav className="nav" aria-label="Main navigation">{navigation}</nav>
-          </details>
+          </details>}
         </div>
         <div className="page-progress" ref={progress} aria-hidden="true" />
       </header>
 
-      <main id="main">
+      <main id="main" inert={overlayOpen}>
         <Hero sources={sources} motion={motion} />
 
         <section className="section" id="about" aria-label="About me">
@@ -317,7 +341,7 @@ export default function App({ sources }) {
         </section>
       </main>
 
-      <footer className="site-footer"><div className="shell footer-inner type-label">
+      <footer className="site-footer" inert={overlayOpen}><div className="shell footer-inner type-label">
         <span>SEBASTY / Rakhmatov Alisher</span><a href="#top" className="cursor-target">Back to top <span aria-hidden="true">↑</span></a>
       </div></footer>
     </div>

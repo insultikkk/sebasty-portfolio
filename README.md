@@ -1,6 +1,6 @@
 # SEBASTY
 
-Сайт-портфолио Алишера Рахматова. В проекте сохранены текст и портреты из макета Canva. За анимации отвечают компоненты React Bits Target Cursor, Glow Cursor, Split Text и Scroll Reveal.
+Сайт-портфолио Алишера Рахматова. В проекте сохранены текст и портреты из макета Canva. За анимации отвечают компоненты React Bits Target Cursor, Glow Cursor, Split Text, Scroll Reveal и Staggered Menu.
 
 [Открыть сайт](https://insultikkk.github.io/sebasty-portfolio/)
 
