@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import SplitText from './bits/SplitText.jsx';
 import ScrollReveal from './bits/ScrollReveal.jsx';
 import TargetCursor from './bits/TargetCursor.jsx';
+import GlowCursor from './bits/GlowCursor.jsx';
 
 const sections = [
   ['about', 'About me'], ['what-i-do', 'What I do'], ['projects', 'Projects'],
@@ -31,6 +32,7 @@ const portraits = {
 
 const reducedMotionQuery = '(prefers-reduced-motion: reduce)';
 const pointerQuery = '(hover: hover) and (pointer: fine)';
+const accent = '#ff593f';
 const noMotionOnServer = () => false;
 
 function subscribeToMotion(onChange) {
@@ -41,6 +43,16 @@ function subscribeToMotion(onChange) {
 
 function motionIsAllowed() {
   return !window.matchMedia(reducedMotionQuery).matches;
+}
+
+function subscribeToPointer(onChange) {
+  const media = window.matchMedia(pointerQuery);
+  media.addEventListener('change', onChange);
+  return () => media.removeEventListener('change', onChange);
+}
+
+function hasFinePointer() {
+  return window.matchMedia(pointerQuery).matches;
 }
 
 function Portrait({ name, sources }) {
@@ -115,7 +127,7 @@ function Hero({ sources, motion }) {
         <div className="hero-wordmark">
           <h1 id="hero-title">
             {motion ? <SplitText tag="span" text="SEBASTY" splitType="chars" textAlign="left" delay={62}
-              duration={1.05} rootMargin="0px" hoverEffect="lift" accentColor="#ff593f" /> : 'SEBASTY'}
+              duration={1.05} rootMargin="0px" hoverEffect="lift" accentColor={accent} /> : 'SEBASTY'}
           </h1>
           <div className="hero-sub"><p>special portfolio</p><p>rakhmatov alisher</p></div>
         </div>
@@ -130,6 +142,7 @@ function Hero({ sources, motion }) {
 
 export default function App({ sources }) {
   const motion = useSyncExternalStore(subscribeToMotion, motionIsAllowed, noMotionOnServer);
+  const finePointer = useSyncExternalStore(subscribeToPointer, hasFinePointer, noMotionOnServer);
   const page = useRef(null);
   const progress = useRef(null);
   const [currentSection, setCurrentSection] = useState(null);
@@ -190,8 +203,11 @@ export default function App({ sources }) {
 
   return (
     <div className="site" ref={page} data-motion={motion ? 'full' : 'reduced'}>
-      {motion && <TargetCursor cursorColor="#ff593f" cursorColorOnTarget="#ff593f" size={32}
+      {motion && <TargetCursor cursorColor={accent} cursorColorOnTarget={accent} size={32}
         cornerSize={9} thickness={1.5} padding={6} spinDuration={3.3} blendMode="normal" showLabel={false} />}
+      {motion && finePointer && <GlowCursor className="site-glow" aria-hidden="true"
+        color={accent} secondaryColor="#8a3024" intensity={1} trailWidth={3.8} linger={0.95}
+        glow={1} hotspot={0.55} clickBurst={false} quality="low" maxDevicePixelRatio={1} />}
       <a className="skip-link" href="#main">Skip to content</a>
       <header className="site-header">
         <div className="shell header-inner">
