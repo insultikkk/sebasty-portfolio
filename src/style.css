@@ -30,6 +30,12 @@
 html { scroll-padding-top: calc(var(--header-height) + 24px); }
 body { margin: 0; background: var(--background); color: var(--paper); font: 16px var(--body); }
 .site { overflow-x: clip; }
+.site :where(a[href], button, summary) {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: rgb(255 89 63 / 12%);
+  transition: scale var(--press-time, .18s) var(--ease);
+}
+.site :where(a[href], button, summary):is(:active, [data-pressed]) { --press-time: .055s; scale: .98; }
 .site-glow.glow-cursor { position: fixed; inset: 0; z-index: 3; width: auto; height: auto; pointer-events: none; }
 p, h1, h2, h3, figure { margin: 0; }
 a { color: inherit; text-decoration: none; }
@@ -112,13 +118,12 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; }
   display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center;
   gap: clamp(10px, 2vw, 27px); min-height: clamp(75px, 8.1vw, 112px);
   padding-block: 12px; border-bottom: 1px solid var(--line);
-  transition: translate .3s var(--ease), background-color .3s, padding .3s var(--ease);
+  transition: scale var(--press-time, .18s) var(--ease), background-color .2s;
 }
-.service-link.reveal-pending { transition-property: none; }
-.service-link strong { font-size: clamp(23px, 3.2vw, 47px); font-weight: 500; line-height: 1.1; letter-spacing: -.05em; }
+.service-link strong { font-size: clamp(23px, 3.2vw, 47px); font-weight: 500; line-height: 1.1; letter-spacing: -.05em; transition: translate .18s var(--ease); }
 .arrow { color: var(--muted); font-size: 27px; line-height: 1; transition: color .25s, transform .25s var(--ease); }
-.service-link:hover { padding-inline: 12px; background: #13110f; }
-.service-link:hover .arrow, .service-link:focus-visible .arrow { color: var(--accent); transform: translate(3px, -3px); }
+.service-link:focus-visible strong { translate: 4px 0; }
+.service-link:focus-visible .arrow { color: var(--accent); transform: translate(3px, -3px); }
 .portrait--services { transform: scaleX(-1); }
 .photo--services figcaption { text-align: right; }
 
@@ -139,22 +144,30 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; }
 .skills li { padding: 10px 16px; border: 1px solid #56514e; border-radius: 30px; color: var(--paper); font-size: 14px; }
 
 .contact { position: relative; }
-.contact-link { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; padding: clamp(17px, 3.1vw, 44px) clamp(16px, 3.5vw, 52px); color: var(--background); background: var(--accent); transition: color .3s, background-color .3s; }
+.contact-link { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; padding: clamp(17px, 3.1vw, 44px) clamp(16px, 3.5vw, 52px); color: var(--background); background: var(--accent); transition: scale var(--press-time, .18s) var(--ease), background-color .2s; }
 .contact-platform { display: block; margin-bottom: 7px; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
 .contact-link strong { font-size: clamp(29px, 6vw, 92px); font-weight: 700; line-height: 1.02; letter-spacing: -.063em; overflow-wrap: anywhere; }
-.contact-link:hover { background: var(--paper); }
 .contact-arrow { font: 400 clamp(36px, 7vw, 101px)/1 var(--body); transition: transform .4s var(--ease); }
-.contact-link:is(:hover, :focus-visible) .contact-arrow { transform: translate(5px, -5px); }
+.contact-link:focus-visible .contact-arrow { transform: translate(5px, -5px); }
 .contact-detail { margin-top: 18px; color: var(--muted); }
 .site-footer { border-top: 1px solid var(--line); }
 .footer-inner { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 68px; }
 .footer-inner a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; white-space: nowrap; }
 
-.site[data-motion='full'] [data-reveal] { transition: opacity .7s var(--ease), translate .8s var(--ease); transition-delay: var(--reveal-delay, 0ms); }
-.site[data-motion='full'] .service-link { transition-property: opacity, translate, padding, background-color; }
-.site[data-motion='full'] .contact-link { transition-property: opacity, translate, background-color; }
+.site[data-motion='full'] [data-reveal] {
+  transition: opacity .7s var(--ease) var(--reveal-delay, 0ms), translate .8s var(--ease) var(--reveal-delay, 0ms),
+    scale var(--press-time, .18s) var(--ease), background-color .2s;
+}
 .site[data-motion='full'] .reveal-pending { opacity: 0; translate: 0 27px; }
 .site[data-motion='full'] .reveal-pending:is(:focus, :focus-within) { opacity: 1; translate: none; transition: none; }
+
+@media (hover: hover) {
+  .service-link:hover { background: #13110f; }
+  .service-link:hover strong { translate: 4px 0; }
+  .service-link:hover .arrow { color: var(--accent); transform: translate(3px, -3px); }
+  .contact-link:hover { background: var(--paper); }
+  .contact-link:hover .contact-arrow { transform: translate(5px, -5px); }
+}
 
 @media (max-width: 900px) {
   :root { --header-height: 86px; }
@@ -184,7 +197,7 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; }
   .site-staggered .staggered-menu-panel { padding: clamp(22px, 6vh, 60px) var(--gutter) 24px; background: var(--background); backdrop-filter: none; overscroll-behavior: contain; }
   .site-staggered .sm-panel-list { gap: 0; border-top: 1px solid var(--line); }
   .site-staggered .sm-panel-itemWrap { border-bottom: 1px solid var(--line); }
-  .site-staggered .sm-panel-item { display: flex; align-items: center; min-height: 58px; padding: 12px 0; color: var(--paper); font: 400 clamp(33px, 11.4vw, 65px)/1.05 var(--display); letter-spacing: -.01em; }
+  .site-staggered .sm-panel-item { display: flex; align-items: center; min-height: 58px; padding: 12px 0; color: var(--paper); font: 400 clamp(33px, 11.4vw, 65px)/1.05 var(--display); letter-spacing: -.01em; transition: scale var(--press-time, .18s) var(--ease), color .18s; }
   .site-staggered .sm-panel-item:is(:hover, [aria-current]) { color: var(--accent); }
   .site-staggered .sm-panel-item:focus-visible { outline-offset: -2px; }
   .mobile-menu { display: block; }

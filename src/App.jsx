@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import useInteractionMotion from './useInteractionMotion.js';
 
 const loadTypography = () => import('./typography.jsx');
 const loadTargetCursor = () => import('./bits/TargetCursor.jsx');
@@ -198,6 +199,7 @@ export default function App({ sources }) {
   const finePointer = useSyncExternalStore(subscribeToPointer, hasFinePointer, noMotionOnServer);
   const mobile = useSyncExternalStore(subscribeToMobile, isMobileViewport, noMotionOnServer);
   const page = useRef(null);
+  useInteractionMotion(page, motion);
   const progress = useRef(null);
   const [currentSection, setCurrentSection] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
