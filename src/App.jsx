@@ -342,7 +342,7 @@ export default function App({ sources }) {
                 {services.map(([title, id], index) => <a className="service-link cursor-target" href={`#${id}`} key={title}
                   data-reveal style={{ '--reveal-delay': `${index * 55}ms` }}>
                   <span className="type-label" aria-hidden="true">0{index + 1}</span>
-                  <strong>{title}</strong><span className="arrow" aria-hidden="true">↗</span>
+                  <strong>{title}</strong><span className="arrow diagonal-arrow" aria-hidden="true" />
                 </a>)}
               </nav>
               <figure className="photo photo--services" data-reveal>
@@ -393,7 +393,7 @@ export default function App({ sources }) {
             <a className="contact-link cursor-target" href={`https://www.instagram.com/${instagramHandle}/`} target="_blank"
               aria-label={`Instagram @${instagramHandle}, opens in a new tab`} rel="noopener noreferrer" data-reveal>
               <span><span className="contact-platform">Instagram</span><strong>{`@${instagramHandle}`}</strong></span>
-              <span className="contact-arrow" aria-hidden="true">↗</span>
+              <span className="contact-arrow diagonal-arrow" aria-hidden="true" />
             </a>
             <p className="contact-detail">Based in Tajikistan</p>
           </div>
